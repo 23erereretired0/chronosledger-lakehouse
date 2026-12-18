@@ -1,0 +1,7 @@
+# Azure Function runtime dependencies (versions tested locally with pipeline/local_run.py demo)
+azure-functions==1.26.0
+azure-identity==1.27.1
+azure-storage-blob==12.31.1
+duckdb==2.0.1
+deltalake==1.7.0
+pyarrow==26.0.1

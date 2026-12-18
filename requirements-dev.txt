@@ -1,0 +1,5 @@
+# Local environment: pipeline + splitter + ops.py
+#   python -m venv .venv && .venv\Scripts\python -m pip install -r requirements-dev.txt
+-r pipeline/requirements.txt
+pandas==3.1.2
+numpy==2.4.6
