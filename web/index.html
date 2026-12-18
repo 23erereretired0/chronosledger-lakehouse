@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChronosLedger · live proofs</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #111827; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --accent-soft: #eff6ff;
+    --ok: #15803d; --ok-soft: #dcfce7; --bad: #b91c1c; --bad-soft: #fee2e2; --run: #a16207; --run-soft: #fef3c7;
+    --matched: #16a34a; --mismatch: #f59e0b; --unpaid: #ef4444; --orphan: #8b5cf6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #0f172a; color: #e2e8f0; }
+  header .wrap { max-width: 1120px; margin: 0 auto; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header strong { color: #fff; font-size: 17px; letter-spacing: .2px; }
+  header .env { font-size: 13px; color: #94a3b8; }
+  main { max-width: 1120px; margin: 0 auto; padding: 22px 20px 60px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  h2 { font-size: 17px; margin: 0; display: flex; align-items: center; gap: 10px; }
+  .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 700; }
+  .lede { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #f3f4f6; color: var(--muted); white-space: nowrap; }
+  .pill.running { background: var(--run-soft); color: var(--run); }
+  .pill.passed { background: var(--ok-soft); color: var(--ok); }
+  .pill.failed { background: var(--bad-soft); color: var(--bad); }
+  .body { margin-top: 16px; }
+  .body:empty { display: none; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .error { background: var(--bad-soft); color: var(--bad); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
+
+  .drop { display: block; border: 2px dashed #cbd5e1; border-radius: 10px; padding: 22px; text-align: center; cursor: pointer; margin-top: 16px; transition: .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop.disabled { pointer-events: none; opacity: .6; }
+  .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  .file { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 13px; }
+  .file b { display: block; font-size: 14px; }
+  .file.up { border-color: #86efac; background: #f0fdf4; }
+  button.run { background: var(--accent); color: #fff; border: 0; border-radius: 9px; padding: 12px 24px; font-size: 15px; font-weight: 600; cursor: pointer; min-width: 190px; }
+  button.run:hover { filter: brightness(1.08); }
+  button.run:disabled { background: #94a3b8; cursor: default; filter: none; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); font-weight: 600; }
+  td.r, th.r { text-align: right; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 20px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 0 0 8px; }
+  .checks { list-style: none; padding: 0; margin: 0; }
+  .checks li { padding: 4px 0 4px 26px; position: relative; font-size: 14px; }
+  .checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--ok); font-weight: 800; }
+  .checks li.no::before { content: "✗"; color: var(--bad); }
+  .stats { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  .stat .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .stat .v { font-size: 38px; font-weight: 750; line-height: 1.1; }
+  .arrow { font-size: 28px; color: var(--muted); }
+  .bar { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: #e5e7eb; }
+  .bar span { display: block; height: 100%; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; margin-top: 8px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+  .t-MATCHED { background: #dcfce7; color: #166534; } .t-AMOUNT_MISMATCH { background: #fef3c7; color: #92400e; }
+  .t-UNPAID_PENDING { background: #fee2e2; color: #991b1b; } .t-ORPHAN_PAYMENT { background: #ede9fe; color: #5b21b6; }
+  .ok { color: var(--ok); font-weight: 700; } .bad { color: var(--bad); font-weight: 700; }
+  .verdict { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+  .verdict.no { background: var(--bad-soft); color: var(--bad); }
+  .scan { display: grid; grid-template-columns: 130px 1fr 130px; gap: 12px; align-items: center; margin: 10px 0; }
+  .scan .track { background: #f1f5f9; border-radius: 6px; height: 30px; overflow: hidden; }
+  .scan .fill { height: 100%; background: var(--accent); border-radius: 6px; min-width: 4px; transition: width .6s; }
+  .scan .fill.one { background: var(--ok); }
+  code.sql { display: block; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps li { padding: 6px 0 6px 28px; position: relative; font-size: 14px; }
+  .steps li::before { content: ""; position: absolute; left: 6px; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; }
+  .steps li.done::before { background: var(--ok); } .steps li.now::before { background: var(--run); }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  details.card summary { cursor: pointer; font-weight: 600; }
+  pre.log { max-height: 300px; overflow: auto; background: #0f172a; color: #e2e8f0; padding: 12px 14px; border-radius: 8px; font-size: 12.5px; margin: 12px 0 0; }
+  .recorded-note { display: none; background: var(--accent-soft); border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 12px; padding: 12px 16px; font-size: 14px; }
+  body.recorded .recorded-note { display: block; }
+  body.recorded #run, body.recorded #drop, body.recorded #files, body.recorded .live-only { display: none; }
+  @media (max-width: 860px) { .grid2, .grid3, .files { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><strong>ChronosLedger</strong> &nbsp;<span class="env">Order reconciliation &amp; SLA lakehouse · live on Azure</span></div>
+  <div class="env" id="env"></div>
+</div></header>
+
+<main>
+  <div class="recorded-note" id="recorded"></div>
+  <section class="card">
+    <div class="head">
+      <h2><span class="n">0</span> Input data <span class="pill" id="pill-input"></span></h2>
+      <button class="run" id="run">Run all proofs</button>
+    </div>
+    <label class="drop" id="drop">
+      <input type="file" id="pick" accept=".csv,text/csv" multiple hidden>
+      <strong>Drop the Olist CSV files here</strong> or click to choose<br>
+      <span class="muted small">orders · order_items · order_payments · customers — any file you skip is taken from data/raw</span>
+    </label>
+    <div class="files" id="files"></div>
+    <div class="body" id="body-input"></div>
+    <p class="lede small live-only">One click runs the real pipeline: it clears the lake, splits the files into Batch 1 and Batch 2,
+      uploads them to bronze/ (Event Grid → Service Bus → Function → Delta), and queries Synapse. About 4–6 minutes.</p>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2><span class="n">1</span> IaC &amp; security</h2><span class="pill" id="pill-iac"></span></div>
+    <p class="lede">All infrastructure is declared in Terraform, every service signs in with a managed identity, roles are scoped to one container or queue, and the repository holds no secrets.</p>
+    <div class="body" id="body-iac"></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2><span class="n">2</span> Batch 1 → Batch 2 state transition</h2><span class="pill" id="pill-transition"></span></div>
+    <p class="lede">Batch 1 holds back the payments of 10% of orders, so they are UNPAID_PENDING. Batch 2 delivers those payments and the same orders become MATCHED or AMOUNT_MISMATCH.</p>
+    <div class="body" id="body-transition"></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2><span class="n">3</span> Idempotency</h2><span class="pill" id="pill-idempotency"></span></div>
+    <p class="lede">Batch 2 is uploaded again, live. MERGE on natural keys plus a row hash means nothing is inserted or updated, so gold row counts and revenue do not grow.</p>
+    <div class="body" id="body-idempotency"></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2><span class="n">4</span> Quarantine &amp; dead-letter queue</h2><span class="pill" id="pill-quarantine"></span></div>
+    <p class="lede">Invalid rows (~2% per table) are kept in quarantine/ with an error_reason. A malformed file and a junk message fail three times, land in the dead-letter queue, and the pipeline keeps running.</p>
+    <div class="body" id="body-quarantine"></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2><span class="n">5</span> Partition pruning</h2><span class="pill" id="pill-pruning"></span></div>
+    <p class="lede">The same gold query on Synapse serverless, for one purchase month versus all months. Folders outside the filter are never read, so far less data is scanned (and billed).</p>
+    <div class="body" id="body-pruning"></div>
+  </section>
+
+  <details class="card" id="logbox">
+    <summary>Live log</summary>
+    <pre class="log" id="log">Press "Run all proofs" to start.</pre>
+  </details>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const ENTITIES = ["orders", "order_items", "order_payments", "customers"];
+const STATUSES = ["MATCHED", "AMOUNT_MISMATCH", "UNPAID_PENDING", "ORPHAN_PAYMENT"];
+const COLORS = { MATCHED: "var(--matched)", AMOUNT_MISMATCH: "var(--mismatch)", UNPAID_PENDING: "var(--unpaid)", ORPHAN_PAYMENT: "var(--orphan)" };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (n) => (n === null || n === undefined || n === "") ? "–" : Number(n).toLocaleString("en-US");
+const money = (n) => (n === null || n === undefined) ? "–" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const tag = (s) => `<span class="tag t-${s}">${s}</span>`;
+const yes = (ok) => ok ? '<span class="ok">✓</span>' : '<span class="bad">✗</span>';
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+let state = null, uploading = {}, uploadError = "";
+
+// ------------------------------------------------------------------ data in
+async function poll() {
+  try {
+    const r = await fetch("/api/state");
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    state = await r.json();
+    render();
+  } catch (e) {
+    // No local server on the very first load = static hosting (GitHub Pages): show the recorded run.
+    if (!state && await showRecorded()) return;
+    /* otherwise the local server is restarting */
+  }
+  setTimeout(poll, state && state.running ? 1000 : 2500);
+}
+
+async function showRecorded() {
+  try {
+    const r = await fetch("snapshot.json", { cache: "no-store" });
+    if (!r.ok) return false;
+    state = await r.json();
+  } catch (e) { return false; }
+  const at = (t, o) => new Date(t * 1000).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", ...o });
+  document.body.classList.add("recorded");
+  document.title = "ChronosLedger · recorded proofs";
+  $("#logbox summary").textContent = "Run log";
+  $("#recorded").innerHTML = `<b>Recorded run</b> · ${at(state.started, { dateStyle: "medium", timeStyle: "short" })} –
+    ${at(state.finished, { timeStyle: "short" })} IST (${mmss(state.finished - state.started)} min) against the live Azure deployment in koreacentral.
+    This public page is a read-only copy of that run's results. A new run needs the operator's Azure sign-in,
+    so it is started from the laptop with <code>python web/app.py</code>.`;
+  render();
+  return true;
+}
+
+async function addFiles(list) {
+  uploadError = "";
+  for (const f of list) {
+    uploading[f.name] = true; render();
+    try {
+      const r = await fetch("/api/upload", { method: "POST", headers: { "X-File-Name": encodeURIComponent(f.name) }, body: f });
+      const j = await r.json();
+      if (!r.ok) uploadError = j.error;
+    } catch (e) { uploadError = `${f.name}: upload failed`; }
+    delete uploading[f.name];
+  }
+  state = await (await fetch("/api/state")).json(); render();
+}
+
+async function run() {
+  const r = await fetch("/api/run", { method: "POST" });
+  if (r.ok) { $("#logbox").open = true; state = await (await fetch("/api/state")).json(); render(); }
+}
+
+const drop = $("#drop");
+$("#pick").addEventListener("change", (e) => { addFiles([...e.target.files]); e.target.value = ""; });
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles([...e.dataTransfer.files]); });
+$("#run").addEventListener("click", run);
+
+// ------------------------------------------------------------------ render
+function render() {
+  if (!state) return;
+  const env = state.env || {};
+  $("#env").textContent = env.error ? env.error : `${env.resource_group} · ${env.function_app_name} · ${env.synapse_workspace}`;
+
+  const busy = state.running || Object.keys(uploading).length > 0;
+  const btn = $("#run");
+  btn.disabled = busy || !!env.error;
+  btn.textContent = state.running ? `Running… ${mmss(state.now - state.started)}` : (state.finished ? "Run again" : "Run all proofs");
+  drop.classList.toggle("disabled", state.running);
+
+  $("#files").innerHTML = ENTITIES.map((e) => {
+    const u = state.uploads[e];
+    return u ? `<div class="file up"><b>${e}</b>${esc(u.file)} · ${fmt(u.rows)} rows</div>`
+             : `<div class="file"><b>${e}</b><span class="muted">from data/raw</span></div>`;
+  }).join("") + (Object.keys(uploading).length ? `<div class="file" style="grid-column:1/-1">Uploading ${esc(Object.keys(uploading).join(", "))}…</div>` : "")
+    + (uploadError ? `<div class="error" style="grid-column:1/-1">${esc(uploadError)}</div>` : "");
+
+  for (const [key, s] of Object.entries(state.steps)) {
+    const pill = $(`#pill-${key}`);
+    const took = s.finished && s.started ? ` · ${Math.round(s.finished - s.started)} s` : "";
+    pill.className = `pill ${s.status}`;
+    pill.textContent = { waiting: "Waiting", running: `Running… ${s.started ? mmss(state.now - s.started) : ""}`,
+                         passed: `Passed${took}`, failed: `Failed${took}`, skipped: "Skipped" }[s.status] || s.status;
+    const body = (RENDER[key] ? RENDER[key](s.data || {}) : "") + (s.error ? `<div class="error">${esc(s.error)}</div>` : "");
+    const el = $(`#body-${key}`);
+    if (el.dataset.html !== body) { el.innerHTML = body; el.dataset.html = body; }
+  }
+  const logText = state.log.length ? state.log.join("\n") : 'Press "Run all proofs" to start.';
+  const pre = $("#log");
+  if (pre.textContent !== logText) { const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20; pre.textContent = logText; if (atEnd) pre.scrollTop = pre.scrollHeight; }
+}
+
+const RENDER = {
+  input(d) {
+    if (!d.b1) return "";
+    const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+    return `<div class="grid2">
+      <div><h3>Batch 1 · ${fmt(sum(d.b1))} rows</h3><div class="small">${ENTITIES.map((e) => `${e} ${fmt(d.b1[e])}`).join(" · ")}</div>
+        <div class="muted small">Payments of ${fmt(d.held_back_orders)} orders held back (${fmt(d.held_back_payment_rows)} payment rows)</div></div>
+      <div><h3>Batch 2 · ${fmt(sum(d.b2))} rows</h3><div class="small">${ENTITIES.map((e) => `${e} ${fmt(d.b2[e])}`).join(" · ")}</div>
+        <div class="muted small">Held-back payments + ${fmt(d.replayed)} replayed rows + ${fmt(d.orphans)} orphan payments + ${fmt(d.invalid)} invalid rows</div></div>
+    </div>`;
+  },
+
+  iac(d) {
+    if (!d.tf_files) return "";
+    const types = (d.tf_types || []).map(([t, c]) => `<tr><td class="mono">${esc(t)}</td><td class="r num">${c}</td></tr>`).join("");
+    const checks = d.checks ? `<ul class="checks">${d.checks.map((c) => `<li class="${c.ok ? "" : "no"}">${esc(c.text)}</li>`).join("")}</ul>` : '<span class="muted">Reading live settings…</span>';
+    const roles = d.roles ? `<table><tr><th>Identity</th><th>Role</th><th>Scope</th></tr>${d.roles.map((r) =>
+      `<tr><td>${esc(r.identity)}</td><td>${esc(r.role)}</td><td>${esc(r.scope)}</td></tr>`).join("")}</table>` : "";
+    return `<div class="grid3">
+      <div><h3>Declarative infrastructure</h3><div><span class="stat"><span class="v num" style="font-size:30px">${d.tf_resources}</span></span> Terraform resources in ${d.tf_files.length} files</div>
+        <div class="muted small mono" style="margin:6px 0 10px">infra/${d.tf_files.join(" · ")}</div><table>${types}</table></div>
+      <div><h3>No keys, no secrets</h3>${checks}</div>
+      <div><h3>Least-privilege roles</h3>${roles}</div></div>`;
+  },
+
+  transition(d) {
+    if (!d.after_b1) return "";
+    const a = d.after_b1.counts, b = d.after_b2 ? d.after_b2.counts : null, e = d.expected_b2 || {};
+    const rows = STATUSES.map((s) => `<tr><td>${tag(s)}</td><td class="r num">${fmt(a[s])}</td>
+      <td class="r num">${b ? fmt(b[s]) : "…"}</td><td class="r num">${b ? (b[s] - a[s] > 0 ? "+" : "") + fmt(b[s] - a[s]) : ""}</td>
+      <td class="r num">${b ? fmt(e[s.toLowerCase()]) + " " + yes(b[s] === e[s.toLowerCase()]) : ""}</td></tr>`).join("");
+    let moved = "";
+    if (d.moved) {
+      const total = d.moved_total || 1;
+      moved = `<h3 style="margin-top:20px">What happened to the ${fmt(d.moved_total)} unpaid orders</h3>
+        <div class="bar">${STATUSES.slice(0, 3).map((s) => `<span style="width:${100 * d.moved[s] / total}%;background:${COLORS[s]}"></span>`).join("")}</div>
+        <div class="legend">${STATUSES.slice(0, 3).map((s) => `<span><span class="dot" style="background:${COLORS[s]}"></span>${s === "UNPAID_PENDING" ? "still unpaid" : s} <b class="num">${fmt(d.moved[s])}</b></span>`).join("")}</div>
+        <table style="margin-top:14px"><tr><th>Order</th><th>After Batch 1</th><th>After Batch 2</th><th class="r">Paid</th><th class="r">Expected</th></tr>
+        ${(d.samples || []).map((r) => `<tr><td class="mono">${esc(r.order_id)}</td><td>${tag(r.before_status)} <span class="muted num">${money(r.before_paid)}</span></td>
+          <td>${tag(r.after_status)}</td><td class="r num">${money(r.after_paid)}</td><td class="r num">${money(r.expected_total)}</td></tr>`).join("")}</table>`;
+    }
+    const unpaidB1 = a.UNPAID_PENDING, unpaidB2 = b ? b.UNPAID_PENDING : null;
+    return `<div class="stats">
+        <div class="stat"><div class="k">UNPAID_PENDING after Batch 1</div><div class="v num" style="color:var(--unpaid)">${fmt(unpaidB1)}</div>
+          <div class="small muted">expected ${fmt(d.expected_unpaid_b1)} ${yes(unpaidB1 === d.expected_unpaid_b1)} · run ${d.after_b1.run.duration_s} s</div></div>
+        <div class="arrow">→</div>
+        <div class="stat"><div class="k">after Batch 2</div><div class="v num" style="color:${b ? "var(--ok)" : "var(--muted)"}">${b ? fmt(unpaidB2) : "…"}</div>
+          <div class="small muted">${b ? `run ${d.after_b2.run.duration_s} s · inserted ${fmt(d.after_b2.run.rows_inserted)}` : "waiting for Batch 2"}</div></div>
+      </div>
+      <table style="margin-top:16px"><tr><th>Status</th><th class="r">After Batch 1</th><th class="r">After Batch 2</th><th class="r">Change</th><th class="r">Expected</th></tr>${rows}</table>${moved}`;
+  },
+
+  idempotency(d) {
+    if (!d.metrics) return "";
+    const fmtv = (m, v) => v === null || v === undefined ? "…" : (m.name.includes("Σ") ? money(v) : fmt(v));
+    const rows = d.metrics.map((m) => `<tr><td>${esc(m.name)}</td><td class="r num">${fmtv(m, m.before)}</td><td class="r num">${fmtv(m, m.after)}</td>
+      <td class="r">${m.after === null || m.after === undefined ? "" : (String(m.after) === String(m.before) ? '<span class="ok">unchanged ✓</span>' : '<span class="bad">changed ✗</span>')}</td></tr>`).join("");
+    const run = d.run ? `<div class="verdict ${d.run.rows_inserted === 0 && d.run.rows_updated === 0 ? "" : "no"}">
+      Re-upload of Batch 2: read ${fmt(d.run.rows_read)} rows → MERGE inserted ${fmt(d.run.rows_inserted)}, updated ${fmt(d.run.rows_updated)} · ${d.run.duration_s} s</div>` : "";
+    return `<table><tr><th>Measure</th><th class="r">Before re-upload</th><th class="r">After re-upload</th><th class="r"></th></tr>${rows}</table>${run}`;
+  },
+
+  quarantine(d) {
+    if (!d.table) return "";
+    const rows = d.table.map((t) => `<tr><td>${t.entity}</td><td class="r num">${fmt(t.source_rows)}</td><td class="r num">${fmt(t.injected)}</td>
+      <td class="r num">${fmt(t.b2)} ${yes(t.b2 >= t.injected)}</td><td class="r num">${t.share_pct.toFixed(1)}%</td>
+      <td class="small">${t.reasons.map(([r, n]) => `<span class="mono">${esc(r)}</span> ${fmt(n)}`).join("<br>")}</td></tr>`).join("");
+    const samples = (d.samples || []).map((s) => `<tr><td>${s.entity}</td><td class="mono">${esc(s.key)}</td><td class="mono">${esc(s.error_reason)}</td><td class="r num">${fmt(s.source_row)}</td></tr>`).join("");
+    let dlq = "";
+    if (d.dlq) {
+      const q = d.dlq, ph = q.phase;
+      const order = ["sending", "retrying", "health", "done"], at = order.indexOf(ph);
+      const li = (i, text) => `<li class="${at > i ? "done" : at === i ? "now" : ""}">${text}</li>`;
+      dlq = `<h3 style="margin-top:22px">Dead-letter queue: bad input never stops the pipeline</h3><div class="grid2"><div><ul class="steps">
+        ${li(0, 'Upload a malformed file <span class="mono">bronze/batch_id=POISON/orders.csv</span> and send a junk message to the queue')}
+        ${li(1, `Each fails 3 times (max_delivery_count = 3), then moves to the dead-letter queue${q.after !== null ? `: <b class="num">${fmt(q.before)} → ${fmt(q.after)}</b> in ${q.seconds} s` : "…"}`)}
+        ${li(2, q.health ? `Pipeline still healthy: the next batch event ran in <b>${q.health.duration_s} s</b> (inserted ${fmt(q.health.rows_inserted)}, updated ${fmt(q.health.rows_updated)})` : "Send a valid batch event to show the pipeline keeps running")}
+      </ul></div><div>${q.rejections.length ? `<table><tr><th>Rejected</th><th>Reason (quarantine/files/)</th></tr>${q.rejections.map((r) => `<tr><td class="mono small">${esc(r.source)}</td><td class="small">${esc(r.reason)}</td></tr>`).join("")}</table>` : ""}</div></div>`;
+    }
+    return `<table><tr><th>Table</th><th class="r">Source rows</th><th class="r">Invalid injected</th><th class="r">Quarantined (B2)</th><th class="r">Share</th><th>error_reason</th></tr>${rows}</table>
+      <h3 style="margin-top:18px">Sample quarantined rows</h3><table><tr><th>Table</th><th>Key</th><th>error_reason</th><th class="r">Source row</th></tr>${samples}</table>${dlq}`;
+  },
+
+  pruning(d) {
+    if (!d.month) return "";
+    const max = Math.max(d.full ? d.full.mb || 1 : 1, d.one ? d.one.mb || 1 : 1);
+    const line = (label, r, cls) => r ? `<div class="scan"><div><b>${label}</b><div class="muted small num">${fmt(r.rows)} orders · ${r.files} files</div></div>
+      <div class="track"><div class="fill ${cls}" style="width:${100 * (r.mb || 0) / max}%"></div></div><div class="num"><b style="font-size:20px">${fmt(r.mb)} MB</b><div class="muted small">scanned · ${r.seconds} s</div></div></div>`
+      : `<div class="scan"><div><b>${label}</b></div><div class="track"></div><div class="muted">running…</div></div>`;
+    const ratio = d.full && d.one && d.one.mb ? `<div class="verdict">${d.month} only: ${fmt(d.one.mb)} MB scanned instead of ${fmt(d.full.mb)} MB · ${(d.full.mb / d.one.mb).toFixed(1)}× less data read (${d.one.files} of ${d.full.files} Parquet files)</div>` : "";
+    return `${line("All months", d.full, "")}${line(d.month + " only", d.one, "one")}${ratio}
+      <div class="grid2" style="margin-top:14px"><div><h3>Query · all months</h3><code class="sql">${esc(d.sql_full)}</code></div>
+      <div><h3>Query · one month</h3><code class="sql">${esc(d.sql_month)}</code></div></div>
+      <p class="muted small">"Total size of data scanned" as reported by Synapse serverless. CHECKSUM(*) makes the query read every column.</p>`;
+  },
+};
+
+poll();
+</script>
+</body>
+</html>
