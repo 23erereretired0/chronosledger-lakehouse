@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.python_packages/
+
+# Data (raw Olist CSVs, generated batches, local lake)
+data/
+
+# Terraform state and inputs can hold secrets
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+
+# Local settings and generated files
+local.settings.json
+.env
+.chronos.json
+serving/*.generated.sql
