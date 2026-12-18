@@ -1,0 +1,666 @@
+{
+ "running": false,
+ "started": 1797601361.2060583,
+ "finished": 1797601597.1329923,
+ "now": 1797601597.1329923,
+ "log": [
+  "19:12:41  splitting into Batch 1 and Batch 2 (tools/splitter.py, seed 42)",
+  "19:12:44  input: PASSED",
+  "19:12:44  reading live security settings from Azure",
+  "19:12:53  listing role assignments in the resource group",
+  "19:12:58  iac: PASSED",
+  "19:12:59  starting from an empty lake",
+  "19:13:02  cleared silver/customers",
+  "19:13:03  cleared silver/order_items",
+  "19:13:04  cleared silver/order_payments",
+  "19:13:05  cleared silver/orders",
+  "19:13:06  cleared gold/_runs",
+  "19:13:07  cleared gold/agg_state_monthly_kpis",
+  "19:13:08  cleared gold/fact_order_reconciliation",
+  "19:13:09  cleared quarantine/files",
+  "19:13:10  cleared quarantine/rows",
+  "19:13:14  uploaded bronze/batch_id=B1/customers.csv (8.7 MB)",
+  "19:13:15  uploaded bronze/batch_id=B1/order_items.csv (15.1 MB)",
+  "19:13:15  uploaded bronze/batch_id=B1/order_payments.csv (5.2 MB)",
+  "19:13:16  uploaded bronze/batch_id=B1/orders.csv (17.5 MB)",
+  "19:13:17  uploaded bronze/batch_id=B1/_manifest.json (0.0 MB)",
+  "19:13:17  waiting for B1: Event Grid -> Service Bus -> Function -> silver/gold",
+  "19:13:44  B1 done in 13.22 s: read 405,076, quarantined 6, inserted 405,070, updated 0",
+  "19:13:57  uploaded bronze/batch_id=B2/customers.csv (0.5 MB)",
+  "19:13:58  uploaded bronze/batch_id=B2/order_items.csv (1.0 MB)",
+  "19:13:58  uploaded bronze/batch_id=B2/order_payments.csv (1.0 MB)",
+  "19:13:58  uploaded bronze/batch_id=B2/orders.csv (1.2 MB)",
+  "19:13:58  uploaded bronze/batch_id=B2/_manifest.json (0.0 MB)",
+  "19:13:58  waiting for B2: Event Grid -> Service Bus -> Function -> silver/gold",
+  "19:14:14  B2 done in 11.24 s: read 39,736, quarantined 8,105, inserted 11,378, updated 0",
+  "19:14:22  transition: PASSED",
+  "19:14:22  measuring gold/silver/quarantine before the re-upload",
+  "19:14:48  uploaded bronze/batch_id=B2/customers.csv (0.5 MB)",
+  "19:14:48  uploaded bronze/batch_id=B2/order_items.csv (1.0 MB)",
+  "19:14:48  uploaded bronze/batch_id=B2/order_payments.csv (1.0 MB)",
+  "19:14:48  uploaded bronze/batch_id=B2/orders.csv (1.2 MB)",
+  "19:14:49  uploaded bronze/batch_id=B2/_manifest.json (0.0 MB)",
+  "19:14:49  waiting for B2: Event Grid -> Service Bus -> Function -> silver/gold",
+  "19:15:05  B2 done in 4.68 s: read 39,736, quarantined 8,105, inserted 0, updated 0",
+  "19:15:30  idempotency: PASSED",
+  "19:15:46  sent a malformed file: bronze/batch_id=POISON/orders.csv",
+  "19:15:48  sent a junk message straight to the queue",
+  "19:16:06  dead-letter queue 4 -> 6 after 21 s",
+  "19:16:07  checking the pipeline still works: re-sending Batch 2's manifest",
+  "19:16:08  uploaded bronze/batch_id=B2/_manifest.json (0.0 MB)",
+  "19:16:08  waiting for B2: Event Grid -> Service Bus -> Function -> silver/gold",
+  "19:16:21  B2 done in 4.71 s: read 39,736, quarantined 8,105, inserted 0, updated 0",
+  "19:16:21  quarantine: PASSED",
+  "19:16:29  Synapse serverless: query over all months",
+  "19:16:34  Synapse serverless: query over 2017-11 only",
+  "19:16:37  scanned 15 MB (all months) vs 2 MB (2017-11)",
+  "19:16:37  pruning: PASSED",
+  "19:16:37  all proofs finished"
+ ],
+ "steps": {
+  "input": {
+   "status": "passed",
+   "data": {
+    "sources": [
+     {
+      "entity": "orders",
+      "origin": "data/raw",
+      "rows": 99441
+     },
+     {
+      "entity": "order_items",
+      "origin": "data/raw",
+      "rows": 112650
+     },
+     {
+      "entity": "order_payments",
+      "origin": "data/raw",
+      "rows": 103886
+     },
+     {
+      "entity": "customers",
+      "origin": "data/raw",
+      "rows": 99441
+     }
+    ],
+    "b1": {
+     "orders": 99441,
+     "customers": 99441,
+     "order_items": 112650,
+     "order_payments": 93544
+    },
+    "b2": {
+     "orders": 6961,
+     "customers": 6961,
+     "order_items": 7885,
+     "order_payments": 17929
+    },
+    "held_back_orders": 9944,
+    "held_back_payment_rows": 10342,
+    "orphans": 1039,
+    "replayed": 20253,
+    "invalid": 8102
+   },
+   "error": null,
+   "started": 1797601361.2070577,
+   "finished": 1797601364.990425
+  },
+  "iac": {
+   "status": "passed",
+   "data": {
+    "tf_files": [
+     "events.tf",
+     "function.tf",
+     "guardrails.tf",
+     "iam.tf",
+     "main.tf",
+     "outputs.tf",
+     "synapse.tf",
+     "variables.tf"
+    ],
+    "tf_resources": 37,
+    "tf_types": [
+     [
+      "role_assignment",
+      12
+     ],
+     [
+      "storage_account",
+      3
+     ],
+     [
+      "storage_container",
+      3
+     ],
+     [
+      "storage_management_policy",
+      2
+     ],
+     [
+      "servicebus_namespace",
+      1
+     ],
+     [
+      "servicebus_queue",
+      1
+     ],
+     [
+      "eventgrid_system_topic",
+      1
+     ],
+     [
+      "eventgrid_system_topic_event_subscription",
+      1
+     ]
+    ],
+    "checks": [
+     {
+      "ok": true,
+      "text": "Shared-key access disabled on 3/3 storage accounts"
+     },
+     {
+      "ok": true,
+      "text": "Service Bus (Basic): SAS / local auth disabled"
+     },
+     {
+      "ok": true,
+      "text": "Synapse: Microsoft Entra ID only (no SQL password)"
+     },
+     {
+      "ok": true,
+      "text": "Function uses a system-assigned managed identity"
+     },
+     {
+      "ok": true,
+      "text": "No storage keys, SAS or passwords in the Function's app settings"
+     },
+     {
+      "ok": true,
+      "text": "Repo scan: 0 secrets in 28 tracked files"
+     },
+     {
+      "ok": true,
+      "text": "Terraform state, tfvars, local settings and .env are git-ignored"
+     },
+     {
+      "ok": true,
+      "text": "0 roles granted on the whole resource group; 18 roles each scoped to one container, queue or account"
+     }
+    ],
+    "roles": [
+     {
+      "identity": "Event Grid (managed identity)",
+      "role": "Blob Data Contributor",
+      "scope": "dead-letter account (whole account)"
+     },
+     {
+      "identity": "Event Grid (managed identity)",
+      "role": "Azure Service Bus Data Sender",
+      "scope": "queue bronze-events"
+     },
+     {
+      "identity": "Function (managed identity)",
+      "role": "Blob Data Owner",
+      "scope": "function host storage (whole account)"
+     },
+     {
+      "identity": "Function (managed identity)",
+      "role": "Blob Data Reader",
+      "scope": "lake / bronze"
+     },
+     {
+      "identity": "Function (managed identity)",
+      "role": "Blob Data Contributor",
+      "scope": "lake / gold"
+     },
+     {
+      "identity": "Function (managed identity)",
+      "role": "Blob Data Contributor",
+      "scope": "lake / quarantine"
+     },
+     {
+      "identity": "Function (managed identity)",
+      "role": "Blob Data Contributor",
+      "scope": "lake / silver"
+     },
+     {
+      "identity": "Function (managed identity)",
+      "role": "Azure Service Bus Data Receiver",
+      "scope": "queue bronze-events"
+     },
+     {
+      "identity": "Synapse (managed identity)",
+      "role": "Blob Data Contributor",
+      "scope": "lake / synapse"
+     },
+     {
+      "identity": "You (operator)",
+      "role": "Blob Data Reader",
+      "scope": "dead-letter account (whole account)"
+     },
+     {
+      "identity": "You (operator)",
+      "role": "Blob Data Contributor",
+      "scope": "lake / bronze"
+     },
+     {
+      "identity": "You (operator)",
+      "role": "Blob Data Reader",
+      "scope": "lake / gold"
+     },
+     {
+      "identity": "You (operator)",
+      "role": "Blob Data Contributor",
+      "scope": "lake / gold"
+     },
+     {
+      "identity": "You (operator)",
+      "role": "Blob Data Reader",
+      "scope": "lake / quarantine"
+     },
+     {
+      "identity": "You (operator)",
+      "role": "Blob Data Contributor",
+      "scope": "lake / quarantine"
+     },
+     {
+      "identity": "You (operator)",
+      "role": "Blob Data Reader",
+      "scope": "lake / silver"
+     },
+     {
+      "identity": "You (operator)",
+      "role": "Blob Data Contributor",
+      "scope": "lake / silver"
+     },
+     {
+      "identity": "You (operator)",
+      "role": "Azure Service Bus Data Sender",
+      "scope": "queue bronze-events"
+     }
+    ]
+   },
+   "error": null,
+   "started": 1797601364.990425,
+   "finished": 1797601378.608206
+  },
+  "transition": {
+   "status": "passed",
+   "data": {
+    "after_b1": {
+     "counts": {
+      "MATCHED": 88528,
+      "AMOUNT_MISMATCH": 966,
+      "UNPAID_PENDING": 9947,
+      "ORPHAN_PAYMENT": 0
+     },
+     "run": {
+      "batch_id": "B1",
+      "duration_s": 13.22,
+      "rows_read": 405076,
+      "rows_quarantined": 6,
+      "rows_inserted": 405070,
+      "rows_updated": 0,
+      "matched": 88528,
+      "amount_mismatch": 966,
+      "unpaid_pending": 9947,
+      "orphan_payment": 0,
+      "fact_rows": 99441,
+      "gmv_total": "15843553.24",
+      "paid_total": "14399065.99"
+     }
+    },
+    "expected_unpaid_b1": 9947,
+    "after_b2": {
+     "counts": {
+      "MATCHED": 98362,
+      "AMOUNT_MISMATCH": 1075,
+      "UNPAID_PENDING": 4,
+      "ORPHAN_PAYMENT": 1039
+     },
+     "run": {
+      "batch_id": "B2",
+      "duration_s": 11.24,
+      "rows_read": 39736,
+      "rows_quarantined": 8105,
+      "rows_inserted": 11378,
+      "rows_updated": 0,
+      "matched": 98362,
+      "amount_mismatch": 1075,
+      "unpaid_pending": 4,
+      "orphan_payment": 1039,
+      "fact_rows": 100480,
+      "gmv_total": "15843553.24",
+      "paid_total": "16265013.10"
+     }
+    },
+    "expected_b2": {
+     "matched": 98362,
+     "amount_mismatch": 1075,
+     "unpaid_pending": 4,
+     "orphan_payment": 1039
+    },
+    "moved": {
+     "MATCHED": 9834,
+     "AMOUNT_MISMATCH": 109,
+     "UNPAID_PENDING": 4
+    },
+    "moved_total": 9947,
+    "samples": [
+     {
+      "order_id": "00010242fe8c5a6d1ba2dd792cb16214",
+      "before_status": "UNPAID_PENDING",
+      "before_paid": "0.00",
+      "after_status": "MATCHED",
+      "after_paid": "72.19",
+      "expected_total": "72.19"
+     },
+     {
+      "order_id": "0017afd5076e074a48f1f1a4c7bac9c5",
+      "before_status": "UNPAID_PENDING",
+      "before_paid": "0.00",
+      "after_status": "MATCHED",
+      "after_paid": "853.39",
+      "expected_total": "853.39"
+     },
+     {
+      "order_id": "0020a222f55eb79a372d0efee3cca688",
+      "before_status": "UNPAID_PENDING",
+      "before_paid": "0.00",
+      "after_status": "MATCHED",
+      "after_paid": "45.09",
+      "expected_total": "45.09"
+     },
+     {
+      "order_id": "00a500bc03bc4ec968e574c2553bed4b",
+      "before_status": "UNPAID_PENDING",
+      "before_paid": "0.00",
+      "after_status": "AMOUNT_MISMATCH",
+      "after_paid": "555.99",
+      "expected_total": "0.00"
+     },
+     {
+      "order_id": "04b8c60eb3cceaecde917716daa30bde",
+      "before_status": "UNPAID_PENDING",
+      "before_paid": "0.00",
+      "after_status": "AMOUNT_MISMATCH",
+      "after_paid": "77.80",
+      "expected_total": "0.00"
+     }
+    ]
+   },
+   "error": null,
+   "started": 1797601378.608206,
+   "finished": 1797601462.5891094
+  },
+  "idempotency": {
+   "status": "passed",
+   "data": {
+    "metrics": [
+     {
+      "name": "gold fact rows",
+      "before": 100480,
+      "after": 100480
+     },
+     {
+      "name": "GMV  Σ expected_total",
+      "before": "15843553.24",
+      "after": "15843553.24"
+     },
+     {
+      "name": "Revenue  Σ paid_total",
+      "before": "16265013.10",
+      "after": "16265013.10"
+     },
+     {
+      "name": "silver.orders rows",
+      "before": 99441,
+      "after": 99441
+     },
+     {
+      "name": "silver.customers rows",
+      "before": 99441,
+      "after": 99441
+     },
+     {
+      "name": "silver.order_items rows",
+      "before": 112650,
+      "after": 112650
+     },
+     {
+      "name": "silver.order_payments rows",
+      "before": 104916,
+      "after": 104916
+     },
+     {
+      "name": "quarantine rows",
+      "before": 8111,
+      "after": 8111
+     }
+    ],
+    "run": {
+     "batch_id": "B2",
+     "duration_s": 4.68,
+     "rows_read": 39736,
+     "rows_quarantined": 8105,
+     "rows_inserted": 0,
+     "rows_updated": 0,
+     "matched": 98362,
+     "amount_mismatch": 1075,
+     "unpaid_pending": 4,
+     "orphan_payment": 1039,
+     "fact_rows": 100480,
+     "gmv_total": "15843553.24",
+     "paid_total": "16265013.10"
+    }
+   },
+   "error": null,
+   "started": 1797601462.5891094,
+   "finished": 1797601530.3289547
+  },
+  "quarantine": {
+   "status": "passed",
+   "data": {
+    "table": [
+     {
+      "entity": "orders",
+      "source_rows": 99441,
+      "injected": 1989,
+      "b1": 0,
+      "b2": 1989,
+      "share_pct": 2.0,
+      "reasons": [
+       [
+        "MISSING_KEY",
+        498
+       ],
+       [
+        "BAD_ESTIMATED_TS",
+        497
+       ],
+       [
+        "BAD_TIMESTAMP:order_delivered_customer_date",
+        497
+       ],
+       [
+        "BAD_PURCHASE_TS",
+        497
+       ]
+      ]
+     },
+     {
+      "entity": "customers",
+      "source_rows": 99441,
+      "injected": 1989,
+      "b1": 0,
+      "b2": 1989,
+      "share_pct": 2.0,
+      "reasons": [
+       [
+        "MISSING_KEY",
+        1989
+       ]
+      ]
+     },
+     {
+      "entity": "order_items",
+      "source_rows": 112650,
+      "injected": 2253,
+      "b1": 0,
+      "b2": 2253,
+      "share_pct": 2.0,
+      "reasons": [
+       [
+        "NEGATIVE_PRICE",
+        751
+       ],
+       [
+        "MISSING_KEY",
+        751
+       ],
+       [
+        "NEGATIVE_FREIGHT",
+        751
+       ]
+      ]
+     },
+     {
+      "entity": "order_payments",
+      "source_rows": 103886,
+      "injected": 1871,
+      "b1": 6,
+      "b2": 1874,
+      "share_pct": 1.8,
+      "reasons": [
+       [
+        "NON_POSITIVE_PAYMENT",
+        1256
+       ],
+       [
+        "MISSING_KEY",
+        624
+       ]
+      ]
+     }
+    ],
+    "samples": [
+     {
+      "entity": "orders",
+      "key": "b41055f900d670bae8cfbf3a8df79d8c",
+      "error_reason": "BAD_ESTIMATED_TS",
+      "batch": "B2",
+      "source_row": 2
+     },
+     {
+      "entity": "orders",
+      "key": "(empty)",
+      "error_reason": "MISSING_KEY",
+      "batch": "B2",
+      "source_row": 5
+     },
+     {
+      "entity": "customers",
+      "key": "(empty)",
+      "error_reason": "MISSING_KEY",
+      "batch": "B2",
+      "source_row": 2
+     },
+     {
+      "entity": "order_items",
+      "key": "62ef149989532929ee727f458049bb98",
+      "error_reason": "NEGATIVE_PRICE",
+      "batch": "B2",
+      "source_row": 2
+     },
+     {
+      "entity": "order_items",
+      "key": "(empty)",
+      "error_reason": "MISSING_KEY",
+      "batch": "B2",
+      "source_row": 8
+     },
+     {
+      "entity": "order_payments",
+      "key": "(empty)",
+      "error_reason": "MISSING_KEY",
+      "batch": "B2",
+      "source_row": 2
+     },
+     {
+      "entity": "order_payments",
+      "key": "a2a7a8c26f134471a22568ddf011e175",
+      "error_reason": "NON_POSITIVE_PAYMENT",
+      "batch": "B2",
+      "source_row": 57
+     }
+    ],
+    "dlq": {
+     "before": 4,
+     "after": 6,
+     "seconds": 21,
+     "rejections": [
+      {
+       "source": "bronze/batch_id=POISON/orders.csv",
+       "reason": "HEADER_MISMATCH: orders.csv has columns ['this', 'is', 'not']"
+      },
+      {
+       "source": "message_bc514ceba5f3408a92cb8518eb9e2bb8",
+       "reason": "NOT_AN_EVENT_GRID_EVENT: Expecting value: line 1 column 1 (char 0)"
+      }
+     ],
+     "health": {
+      "batch_id": "B2",
+      "duration_s": 4.71,
+      "rows_read": 39736,
+      "rows_quarantined": 8105,
+      "rows_inserted": 0,
+      "rows_updated": 0,
+      "matched": 98362,
+      "amount_mismatch": 1075,
+      "unpaid_pending": 4,
+      "orphan_payment": 1039,
+      "fact_rows": 100480,
+      "gmv_total": "15843553.24",
+      "paid_total": "16265013.10"
+     },
+     "phase": "done"
+    }
+   },
+   "error": null,
+   "started": 1797601530.3289547,
+   "finished": 1797601581.0879595
+  },
+  "pruning": {
+   "status": "passed",
+   "data": {
+    "month": "2017-11",
+    "sql_full": "SELECT COUNT_BIG(*) AS orders, SUM(CAST(CHECKSUM(*) AS BIGINT)) AS all_columns_read\nFROM dbo.fact_order_reconciliation;",
+    "sql_month": "SELECT COUNT_BIG(*) AS orders, SUM(CAST(CHECKSUM(*) AS BIGINT)) AS all_columns_read\nFROM dbo.fact_order_reconciliation\nWHERE purchase_year = 2017 AND purchase_month = 11;",
+    "full": {
+     "rows": 100480,
+     "mb": 15,
+     "seconds": 4.6,
+     "files": 26,
+     "bytes": 13607092
+    },
+    "one": {
+     "rows": 7544,
+     "mb": 2,
+     "seconds": 2.9,
+     "files": 1,
+     "bytes": 1018263
+    }
+   },
+   "error": null,
+   "started": 1797601581.0879595,
+   "finished": 1797601597.1329923
+  }
+ },
+ "uploads": {},
+ "env": {
+  "resource_group": "rg-chronos-59svz",
+  "function_app_name": "func-chronos-59svz",
+  "lake_account_name": "stchronoslake59svz",
+  "synapse_workspace": "syn-chronos-59svz"
+ }
+}
